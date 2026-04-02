@@ -1,0 +1,588 @@
+Задание 1
+const xmlString = `
+<list>
+  <student>
+    <name lang="en">
+      <first>Ivan</first>
+      <second>Ivanov</second>
+    </name>
+    <age>35</age>
+    <prof>teacher</prof>
+  </student>
+  <student>
+    <name lang="ru">
+      <first>Петр</first>
+      <second>Петров</second>
+    </name>
+    <age>58</age>
+    <prof>driver</prof>
+  </student>
+</list>`;
+
+function parseXMLToJSObject(xml) {
+  // Создаём DOM‑парсер
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(xml, 'text/xml');
+
+  // Получаем корневой элемент
+  const root = xmlDoc.documentElement;
+  const result = {};
+  result[root.tagName] = [];
+
+  // Находим все элементы student
+  const studentElements = root.querySelectorAll('student');
+
+  studentElements.forEach(student => {
+    const studentData = {};
+
+    // Обрабатываем элемент name
+    const nameElement = student.querySelector('name');
+    if (nameElement) {
+      const firstName = nameElement.querySelector('first')?.textContent || '';
+      const secondName = nameElement.querySelector('second')?.textContent || '';
+      studentData.name = `${firstName} ${secondName}`.trim();
+
+      // Получаем атрибут lang
+      const lang = nameElement.getAttribute('lang');
+      if (lang) {
+        studentData.lang = lang;
+      }
+    }
+
+    // Обрабатываем age
+    const ageElement = student.querySelector('age');
+    if (ageElement) {
+      studentData.age = parseInt(ageElement.textContent, 10);
+    }
+
+    // Обрабатываем prof
+    const profElement = student.querySelector('prof');
+    if (profElement) {
+      studentData.prof = profElement.textContent;
+    }
+
+    result[root.tagName].push(studentData);
+  });
+
+  return result;
+}
+
+// Преобразуем XML в JS‑объект и выводим в консоль
+const jsObject = parseXMLToJSObject(xmlString);
+console.log(jsObject);
+
+Задание 2
+
+const jsonString = `{
+  "list": [
+    {
+      "name": "Petr",
+      "age": "20",
+      "prof": "mechanic"
+    },
+    {
+      "name": "Vova",
+      "age": "60",
+      "prof": "pilot"
+    }
+  ]
+}`;
+
+function parseJSONToJSObject(json) {
+  // Парсим JSON-строку в JS-объект
+  const parsedData = JSON.parse(json);
+  
+  // Обрабатываем массив list: преобразуем age в число
+  const processedList = parsedData.list.map(item => ({
+    name: item.name,
+    age: parseInt(item.age, 10), // преобразуем строку в число
+    prof: item.prof
+  }));
+  
+  // Возвращаем итоговый объект с обработанным массивом
+  return {
+    list: processedList
+  };
+}
+
+// Преобразуем JSON в JS-объект и выводим в консоль
+const jsObject = parseJSONToJSObject(jsonString);
+console.log(jsObject);
+
+Задание 3
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Запрос данных</title>
+    <style>
+        .container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+        .results {
+            margin-top: 20px;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        .photo-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #eee;
+        }
+        .photo-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Запрос фотографий</h2>
+        <input type="number" id="numberInput" placeholder="Введите число от 1 до 10">
+        <button id="requestButton">Получить данные</button>
+        
+        <div id="message"></div>
+        <div id="results" class="results"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
+document.addEventListener('DOMContentLoaded', function() {
+    const numberInput = document.getElementById('numberInput');
+    const requestButton = document.getElementById('requestButton');
+    const messageDiv = document.getElementById('message');
+    const resultsDiv = document.getElementById('results');
+
+    requestButton.addEventListener('click', function() {
+        // Очищаем предыдущие сообщения и результаты
+        messageDiv.textContent = '';
+        messageDiv.className = '';
+        resultsDiv.innerHTML = '';
+
+        // Получаем значение из input и преобразуем в число
+        const inputValue = parseInt(numberInput.value, 10);
+
+        // Проверяем, является ли введённое значение числом
+        if (isNaN(inputValue)) {
+            showError('Пожалуйста, введите корректное число');
+            return;
+        }
+
+        // Проверяем диапазон
+        if (inputValue < 1 || inputValue > 10) {
+            showError('Число вне диапазона от 1 до 10');
+            return;
+        }
+
+        // Если число в диапазоне, делаем запрос
+        fetchData(inputValue);
+    });
+
+    function showError(message) {
+        messageDiv.textContent = message;
+        messageDiv.className = 'error';
+    }
+
+    function fetchData(limit) {
+        const url = `https://jsonplaceholder.typicode.com/photos?_limit=${limit}`;
+
+        // Делаем запрос с помощью XMLHttpRequest
+        const xhr = new XMLHttpRequest();
+
+        xhr.open('GET', url, true);
+
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    try {
+                const data = JSON.parse(xhr.responseText);
+                displayResults(data);
+            } catch (error) {
+                showError('Ошибка при обработке ответа сервера');
+            }
+        } else {
+            showError('Ошибка запроса: ' + xhr.status);
+        }
+      }
+    };
+
+    xhr.onerror = function() {
+        showError('Произошла ошибка сети');
+    };
+
+    xhr.send();
+}
+
+function displayResults(photos) {
+    resultsDiv.innerHTML = '<h3>Полученные фотографии:</h3>';
+
+    photos.forEach(photo => {
+        const photoElement = document.createElement('div');
+        photoElement.className = 'photo-item';
+
+        photoElement.innerHTML = `
+            <div class="photo-title">${photo.title}</div>
+            <img src="${photo.url}" alt="${photo.title}" style="max-width: 100px;">
+        `;
+
+        resultsDiv.appendChild(photoElement);
+    });
+}
+});
+
+Задание 4 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Запрос изображений</title>
+    <style>
+        .container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .error {
+            color: red;
+            background-color: #ffeaea;
+            border: 1px solid #ff4444;
+        }
+        .image-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Генерация изображения по размерам</h2>
+        
+        <div class="input-group">
+            <label for="widthInput">Ширина (100–300):</label>
+            <input type="number" id="widthInput" placeholder="Введите ширину">
+        </div>
+        
+        <div class="input-group">
+            <label for="heightInput">Высота (100–300):</label>
+            <input type="number" id="heightInput" placeholder="Введите высоту">
+        </div>
+        
+        <button type="submit" id="submitButton">Получить изображение</button>
+        
+        <div id="message" class="message"></div>
+        <div id="imageContainer" class="image-container"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
+document.addEventListener('DOMContentLoaded', function() {
+    const widthInput = document.getElementById('widthInput');
+    const heightInput = document.getElementById('heightInput');
+    const submitButton = document.getElementById('submitButton');
+    const messageDiv = document.getElementById('message');
+    const imageContainer = document.getElementById('imageContainer');
+
+    submitButton.addEventListener('click', function() {
+        // Очищаем предыдущие сообщения и изображения
+        messageDiv.textContent = '';
+        messageDiv.className = 'message';
+        imageContainer.innerHTML = '';
+
+        // Получаем значения из input и преобразуем в числа
+        const width = parseInt(widthInput.value, 10);
+        const height = parseInt(heightInput.value, 10);
+
+        // Проверяем, являются ли введённые значения числами
+        if (isNaN(width) || isNaN(height)) {
+            showError('Одно из чисел вне диапазона от 100 до 300');
+            return;
+        }
+
+        // Проверяем диапазон (100–300)
+        if (width < 100 || width > 300 || height < 100 || height > 300) {
+            showError('Одно из чисел вне диапазона от 100 до 300');
+            return;
+        }
+
+        // Если числа в диапазоне, делаем запрос для получения изображения
+        fetchImage(width, height);
+    });
+
+    function showError(message) {
+        messageDiv.textContent = message;
+        messageDiv.className = 'message error';
+    }
+
+    async function fetchImage(width, height) {
+        const url = `https://dummyimage.com/${width}x${height}/`;
+
+        try {
+            // Делаем запрос с помощью fetch
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            // Создаём элемент изображения и устанавливаем атрибуты
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = `Изображение ${width}x${height}`;
+            img.onload = () => {
+                messageDiv.textContent = `Изображение размером ${width}×${height} успешно загружено!`;
+                messageDiv.className = 'message';
+            };
+            img.onerror = () => {
+                showError('Ошибка загрузки изображения');
+            };
+
+            // Очищаем контейнер и добавляем новое изображение
+            imageContainer.innerHTML = '';
+            imageContainer.appendChild(img);
+        } catch (error) {
+            console.error('Ошибка при запросе изображения:', error);
+            showError('Произошла ошибка при загрузке изображения');
+        }
+    }
+});
+
+Задание 5
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Запрос данных с пагинацией</title>
+    <style>
+        .container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .error {
+            color: red;
+            background-color: #ffeaea;
+            border: 1px solid #ff4444;
+        }
+        .success {
+            color: green;
+            background-color: #e8f5e8;
+            border: 1px solid #4CAF50;
+        }
+        .results {
+            margin-top: 20px;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        .photo-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #eee;
+        }
+        .photo-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Запрос фотографий с пагинацией</h2>
+
+        <div class="input-group">
+            <label for="pageInput">Номер страницы (1–10):</label>
+            <input type="number" id="pageInput" placeholder="Введите номер страницы">
+        </div>
+
+        <div class="input-group">
+            <label for="limitInput">Лимит (1–10):</label>
+            <input type="number" id="limitInput" placeholder="Введите лимит">
+        </div>
+
+        <button type="button" id="requestButton">Запрос</button>
+
+        <div id="message" class="message"></div>
+        <div id="results" class="results"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
+document.addEventListener('DOMContentLoaded', function() {
+    const pageInput = document.getElementById('pageInput');
+    const limitInput = document.getElementById('limitInput');
+    const requestButton = document.getElementById('requestButton');
+    const messageDiv = document.getElementById('message');
+    const resultsDiv = document.getElementById('results');
+
+    requestButton.addEventListener('click', function() {
+        // Очищаем предыдущие сообщения и результаты
+        messageDiv.textContent = '';
+        messageDiv.className = 'message';
+        resultsDiv.innerHTML = '';
+
+        // Получаем значения из input и преобразуем в числа
+        const page = parseInt(pageInput.value, 10);
+        const limit = parseInt(limitInput.value, 10);
+
+        // Проверяем валидность и диапазоны
+        const isPageValid = !isNaN(page) && page >= 1 && page <= 10;
+        const isLimitValid = !isNaN(limit) && limit >= 1 && limit <= 10;
+
+        // Определяем сообщение об ошибке в зависимости от условий
+        if (!isPageValid && !isLimitValid) {
+            showError('Номер страницы и лимит вне диапазона от 1 до 10');
+            return;
+        } else if (!isPageValid) {
+            showError('Номер страницы вне диапазона от 1 до 10');
+            return;
+        } else if (!isLimitValid) {
+            showError('Лимит вне диапазона от 1 до 10');
+            return;
+        }
+
+        // Если всё валидно, делаем запрос
+        fetchData(page, limit);
+    });
+
+    function showError(message) {
+        messageDiv.textContent = message;
+        messageDiv.className = 'message error';
+    }
+
+    function showSuccess(message) {
+        messageDiv.textContent = message;
+        messageDiv.className = 'message success';
+    }
+
+    async function fetchData(page, limit) {
+        const url = `https://jsonplaceholder.typicode.com/photos?_page=${page}&_limit=${limit}`;
+
+        try {
+            // Делаем запрос с помощью fetch
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            displayResults(data, page, limit);
+            showSuccess(`Успешно получены данные: страница ${page}, лимит ${limit}`);
+        } catch (error) {
+            console.error('Ошибка при запросе данных:', error);
+            showError('Произошла ошибка при загрузке данных');
+        }
+    }
+
+    function displayResults(photos, page, limit) {
+        resultsDiv.innerHTML = `<h3>Страница ${page}, лимит ${limit}:</h3>`;
+
+        photos.forEach(photo => {
+            const photoElement = document.createElement('div');
+            photoElement.className = 'photo-item';
+
+            photoElement.innerHTML = `
+                <div class="photo-title">${photo.title}</div>
+                <img src="${photo.url}" alt="${photo.title}" style="max-width: 100px;">
+            `;
+
+            resultsDiv.appendChild(photoElement);
+        });
+    }
+});
